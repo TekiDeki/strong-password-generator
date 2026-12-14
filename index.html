@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Strong Password Generator - TekiDeki</title>
+<meta name="description" content="Generate strong, random passwords locally. Length, symbols, numbers. No upload, no server.">
+<meta name="color-scheme" content="dark light">
+<style>
+  :root { --bg: #0b0f19; --fg: #e5e7eb; --muted: #94a3b8; --accent: #38bdf8; --card: #111827; --border: #1f2937; --ok: #22c55e; --warn: #f59e0b; --err: #f87171; --input: #1f2937; }
+  .light { --bg: #f8fafc; --fg: #0f172a; --muted: #475569; --accent: #0ea5e9; --card: #ffffff; --border: #cbd5e1; --ok: #15803d; --warn: #d97706; --err: #dc2626; --input: #ffffff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+  body { line-height: 1.5; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  header { padding: 1.5rem 1rem; border-bottom: 1px solid var(--border); background: var(--card); position: sticky; top: 0; z-index: 10; }
+  .header-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.125rem; letter-spacing: -0.01em; }
+  .subtitle { color: var(--muted); font-size: 0.875rem; margin-top: 0.125rem; }
+  .controls { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; flex-wrap: wrap; }
+  .theme-toggle { background: none; border: 1px solid var(--border); color: var(--fg); padding: 0.4rem 0.6rem; border-radius: 0.5rem; cursor: pointer; font-size: 0.875rem; }
+  .theme-toggle:hover { background: var(--border); }
+  main { max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+  .options { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; background: var(--card); border: 1px solid var(--border); border-radius: 0.625rem; padding: 1rem; }
+  .options label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--muted); cursor: pointer; }
+  .options input[type="checkbox"] { margin: 0; accent-color: var(--accent); }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-size: 0.875rem; color: var(--muted); margin-bottom: 0.375rem; font-weight: 500; }
+  .form-group input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .form-group input[type="number"] { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.9375rem; background: var(--input); color: var(--fg); border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; outline: none; width: 90px; }
+  .form-group input[type="number"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,0.2); }
+  .form-group input::-webkit-outer-spin-button, .form-group input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .form-group input[type=number] { -moz-appearance: textfield; }
+  .password-display { background: var(--card); border: 1px solid var(--border); border-radius: 0.625rem; padding: 1.5rem; text-align: center; }
+  .password-code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 2rem; font-weight: 700; letter-spacing: 0.125rem; color: var(--ok); margin: 0.5rem 0; word-break: break-all; }
+  .password-label { font-size: 0.875rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.25rem; }
+  .strength-bar { height: 6px; background: var(--border); border-radius: 3px; margin: 0.5rem 0; overflow: hidden; }
+  .strength-fill { height: 100%; width: 0%; transition: width 0.3s, background-color 0.3s; }
+  .strength-text { font-size: 0.8125rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  .btn-row { grid-column: 1 / -1; display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; justify-content: center; }
+  button { background: var(--accent); color: #000; border: none; padding: 0.625rem 1rem; border-radius: 0.625rem; font-weight: 600; cursor: pointer; font-size: 0.9375rem; }
+  button:hover { opacity: 0.9; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.secondary { background: var(--border); color: var(--fg); }
+  footer { grid-column: 1 / -1; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.75rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .error-msg { color: var(--err); font-size: 0.8125rem; margin-top: 0.5rem; grid-column: 1 / -1; text-align: center; }
+  .hint { font-size: 0.8125rem; color: var(--muted); margin-top: 0.25rem; grid-column: 1 / -1; text-align: center; }
+  .detail-item { padding: 0.75rem; background: var(--input); border-radius: 0.5rem; text-align: center; margin-top: 0.5rem; }
+  .detail-item .val { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-weight: 700; color: var(--fg); display: block; font-size: 1.125rem; }
+  .detail-item .lbl { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.5rem; margin-top: 1rem; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>Strong Password Generator</h1>
+        <div class="subtitle">Generate strong, random passwords locally. Length, symbols, numbers. No upload, no server.</div>
+      </div>
+      <div class="controls">
+        <button class="theme-toggle" id="themeToggle" aria-label="Switch theme">&#9728;</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div>
+      <div class="form-group">
+        <label>Password length</label>
+        <div style="display:flex; gap:0.5rem; align-items:center;">
+          <input type="range" id="lengthInput" min="4" max="128" value="16" style="flex:1;">
+          <input type="number" id="lengthNum" min="4" max="128" value="16">
+        </div>
+      </div>
+      <div class="options">
+        <label><input type="checkbox" id="optLower" checked> Lowercase (a-z)</label>
+        <label><input type="checkbox" id="optUpper" checked> Uppercase (A-Z)</label>
+        <label><input type="checkbox" id="optDigits" checked> Numbers (0-9)</label>
+        <label><input type="checkbox" id="optSymbols" checked> Symbols (!@#$%^&*)</label>
+        <label><input type="checkbox" id="optAmbiguous"> Exclude ambiguous (0 O o 1 l I)</label>
+      </div>
+      <div id="errorMsg" class="error-msg"></div>
+    </div>
+    <div class="password-display">
+      <div id="passwordCode" class="password-code">-----</div>
+      <div id="passwordLabel" class="password-label">strong password</div>
+      <div class="strength-bar"><div id="strengthFill" class="strength-fill"></div></div>
+      <div id="strengthText" class="strength-text">-</div>
+      <div class="details">
+        <div class="detail-item"><span class="val" id="detailLength">16</span><span class="lbl">length</span></div>
+        <div class="detail-item"><span class="val" id="detailEntropy">0 bits</span><span class="lbl">entropy</span></div>
+        <div class="detail-item"><span class="val" id="detailCharset">0</span><span class="lbl">charset size</span></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button id="generateBtn">Generate</button>
+      <button id="copyBtn">Copy</button>
+      <button class="secondary" id="clearBtn">Clear</button>
+    </div>
+    <div class="hint">Password is generated in your browser. Nothing is sent to any server.</div>
+  </main>
+  <footer>
+    <div>TekiDeki - small, fast web tools. Privacy first.</div>
+    <div style="margin-left:auto;">
+      <a href="https://paypal.me/TekiDeki" target="_blank" rel="noopener">Sponsor</a>
+    </div>
+  </footer>
+
+<script>
+(function() {
+  'use strict';
+
+  var lengthInput = document.getElementById('lengthInput');
+  var lengthNum = document.getElementById('lengthNum');
+  var optLower = document.getElementById('optLower');
+  var optUpper = document.getElementById('optUpper');
+  var optDigits = document.getElementById('optDigits');
+  var optSymbols = document.getElementById('optSymbols');
+  var optAmbiguous = document.getElementById('optAmbiguous');
+  var passwordCode = document.getElementById('passwordCode');
+  var passwordLabel = document.getElementById('passwordLabel');
+  var strengthFill = document.getElementById('strengthFill');
+  var strengthText = document.getElementById('strengthText');
+  var detailLength = document.getElementById('detailLength');
+  var detailEntropy = document.getElementById('detailEntropy');
+  var detailCharset = document.getElementById('detailCharset');
+  var errorMsg = document.getElementById('errorMsg');
+  var generateBtn = document.getElementById('generateBtn');
+  var copyBtn = document.getElementById('copyBtn');
+  var clearBtn = document.getElementById('clearBtn');
+
+  var CHAR_LOWER = 'abcdefghijklmnopqrstuvwxyz';
+  var CHAR_UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  var CHAR_DIGITS = '0123456789';
+  var CHAR_SYMBOLS = '!@#$%^&*()_+-=[]{}|;:,.<>?';
+  var CHAR_AMBIGUOUS = '0Oo1lI';
+
+  function buildCharset() {
+    var charset = '';
+    if (optLower.checked) charset += CHAR_LOWER;
+    if (optUpper.checked) charset += CHAR_UPPER;
+    if (optDigits.checked) charset += CHAR_DIGITS;
+    if (optSymbols.checked) charset += CHAR_SYMBOLS;
+    if (optAmbiguous.checked) {
+      charset = charset.split('').filter(function(c) { return CHAR_AMBIGUOUS.indexOf(c) === -1; }).join('');
+    }
+    return charset;
+  }
+
+  function generate() {
+    errorMsg.textContent = '';
+    var length = parseInt(lengthNum.value, 10) || 4;
+    var charset = buildCharset();
+    if (charset.length === 0) {
+      errorMsg.textContent = 'Select at least one character type.';
+      passwordCode.textContent = '-----';
+      updateStrength(0, 0, 0);
+      return;
+    }
+    var crypto = window.crypto || window.webkitCrypto;
+    var result = '';
+    for (var i = 0; i < length; i++) {
+      var idx = Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 0x100000000 * charset.length);
+      result += charset.charAt(idx);
+    }
+    passwordCode.textContent = result;
+    passwordLabel.textContent = 'strong password';
+
+    var entropy = Math.log2(charset.length) * length;
+    updateStrength(length, entropy, charset.length);
+  }
+
+  function updateStrength(length, entropy, charsetSize) {
+    detailLength.textContent = length;
+    detailEntropy.textContent = entropy.toFixed(1) + ' bits';
+    detailCharset.textContent = charsetSize;
+
+    var pct = Math.min(100, (entropy / 128) * 100);
+    strengthFill.style.width = pct + '%';
+
+    var level, color;
+    if (entropy < 28) { level = 'Weak'; color = 'var(--err)'; }
+    else if (entropy < 60) { level = 'Fair'; color = 'var(--warn)'; }
+    else { level = 'Strong'; color = 'var(--ok)'; }
+    strengthText.textContent = level;
+    strengthFill.style.backgroundColor = color;
+  }
+
+  lengthInput.addEventListener('input', function() {
+    lengthNum.value = this.value;
+    generate();
+  });
+  lengthNum.addEventListener('input', function() {
+    lengthInput.value = this.value;
+    generate();
+  });
+
+  [optLower, optUpper, optDigits, optSymbols, optAmbiguous].forEach(function(el) {
+    el.addEventListener('change', generate);
+  });
+
+  generateBtn.addEventListener('click', generate);
+
+  copyBtn.addEventListener('click', function() {
+    var pw = passwordCode.textContent;
+    if (pw === '-----') return;
+    navigator.clipboard.writeText(pw).then(function() {
+      var old = copyBtn.textContent;
+      copyBtn.textContent = 'Copied!';
+      setTimeout(function() { copyBtn.textContent = old; }, 1200);
+    });
+  });
+
+  clearBtn.addEventListener('click', function() {
+    lengthInput.value = '16';
+    lengthNum.value = '16';
+    optLower.checked = true;
+    optUpper.checked = true;
+    optDigits.checked = true;
+    optSymbols.checked = true;
+    optAmbiguous.checked = false;
+    passwordCode.textContent = '-----';
+    passwordLabel.textContent = 'strong password';
+    strengthFill.style.width = '0%';
+    strengthText.textContent = '-';
+    strengthFill.style.backgroundColor = '';
+    detailLength.textContent = '16';
+    detailEntropy.textContent = '0 bits';
+    detailCharset.textContent = '0';
+    errorMsg.textContent = '';
+  });
+
+  document.getElementById('themeToggle').addEventListener('click', function() {
+    document.documentElement.classList.toggle('light');
+  });
+
+  generate();
+})();
+</script>
+</body>
+</html>
